@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced 1m Analysis Tool</title>
+    <style>
+        :root { --bg: #0f172a; --panel: #1e293b; --accent: #38bdf8; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: white; margin: 0; display: flex; flex-direction: column; align-items: center; }
+        
+        .toolbar { background: var(--panel); padding: 15px; width: 100%; display: flex; gap: 10px; justify-content: center; position: sticky; top: 0; z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        
+        #canvas-container { position: relative; margin: 20px; cursor: crosshair; background: #000; border: 2px solid var(--accent); border-radius: 8px; overflow: hidden; }
+        
+        button, input[type="file"] { background: var(--accent); border: none; padding: 8px 15px; border-radius: 5px; color: #000; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { opacity: 0.8; transform: translateY(-2px); }
+        .btn-danger { background: #ef4444; color: white; }
+        
+        .info-tag { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); padding: 5px 10px; border-radius: 4px; font-size: 12px; border: 1px solid var(--accent); }
+    </style>
+</head>
+<body>
+
+<div class="toolbar">
+    <input type="file" id="upload" accept="image/*">
+    <button onclick="setMode('line')">Draw Trendline</button>
+    <button onclick="setMode('text')">Add Label</button>
+    <button class="btn-danger" onclick="clearAll()">Clear All</button>
+    <button style="background: #10b981;" onclick="downloadChart()">Save Analysis</button>
+</div>
+
+<div id="canvas-container">
+    <div class="info-tag">TF: 1m | Crypto Analysis</div>
+    <canvas id="mainCanvas"></canvas>
+</div>
+
+<script>
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+    let mode = 'line';
+    let drawing = false;
+    let startX, startY;
+    let bgImage = null;
+
+    // Load Image
+    document.getElementById('upload').addEventListener('change', (e) => {
+        const reader = new FileReader();
+        reader.onload = (f) => {
+            bgImage = new Image();
+            bgImage.onload = () => {
+                canvas.width = bgImage.width;
+                canvas.height = bgImage.height;
+                redraw();
+            };
+            bgImage.src = f.target.result;
+        };
+        reader.readAsDataURL(e.target.files[0]);
+    });
+
+    function setMode(m) { mode = m; alert("Mode switched to: " + m); }
+
+    // Drawing Logic
+    canvas.addEventListener('mousedown', (e) => {
+        drawing = true;
+        [startX, startY] = [e.offsetX, e.offsetY];
+    });
+
+    canvas.addEventListener('mouseup', (e) => {
+        if (!drawing) return;
+        if (mode === 'line') {
+            ctx.strokeStyle = '#00ff00';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(e.offsetX, e.offsetY);
+            ctx.stroke();
+        } else if (mode === 'text') {
+            const txt = prompt("Enter Analysis Note:");
+            if (txt) {
+                ctx.fillStyle = "yellow";
+                ctx.font = "bold 20px Arial";
+                ctx.fillText("• " + txt, e.offsetX, e.offsetY);
+            }
+        }
+        drawing = false;
+    });
+
+    function redraw() {
+        if (bgImage) ctx.drawImage(bgImage, 0, 0);
+    }
+
+    function clearAll() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (bgImage) redraw();
+    }
+
+    function downloadChart() {
+        const link = document.createElement('a');
+        link.download = 'analysis-1m.png';
+        link.href = canvas.toDataURL();
+        link.click();
+    }
+</script>
+
+</body>
+</html>
